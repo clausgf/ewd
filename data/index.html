@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EWD</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Bootstrap 5 color tokens */
+    :root {
+      --bs-body-bg:        #f8f9fa;
+      --bs-body-color:     #212529;
+      --bs-secondary:      #6c757d;
+      --bs-border-color:   #dee2e6;
+      --bs-primary:        #0d6efd;
+      --bs-success:        #198754;
+      --bs-warning:        #fd7e14;
+      --bs-danger:         #dc3545;
+      --bs-light:          #f8f9fa;
+      --bs-card-bg:        #ffffff;
+      --bs-border-radius:  0.375rem;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--bs-body-bg);
+      color: var(--bs-body-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100dvh;
+      padding: 2rem 1rem;
+      gap: 1.25rem;
+    }
+
+    h1 { font-size: 1.1rem; letter-spacing: 0.05em; color: var(--bs-secondary); }
+
+    .card {
+      background: var(--bs-card-bg);
+      border: 1px solid var(--bs-border-color);
+      border-radius: var(--bs-border-radius);
+      padding: 1.25rem 2rem;
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+
+    .label {
+      font-size: 0.7rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--bs-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .value {
+      font-size: 2.75rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .sub {
+      font-size: 0.75rem;
+      color: var(--bs-secondary);
+      margin-top: 0.35rem;
+    }
+
+    .blue   { color: var(--bs-primary); }
+    .slate  { color: var(--bs-secondary); }
+    .orange { color: var(--bs-warning); }
+    .green  { color: var(--bs-success); }
+
+    /* measuring card: pulse animation */
+    #meas-card { transition: border-color 0.3s; }
+    #meas-card.active { border-color: var(--bs-primary); animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { border-color: #9ec5fe; }
+      50%       { border-color: var(--bs-primary); }
+    }
+
+    .controls {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .threshold-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bs-card-bg);
+      border: 1px solid var(--bs-border-color);
+      border-radius: var(--bs-border-radius);
+      padding: 0.6rem 1rem;
+      font-size: 0.85rem;
+      color: var(--bs-secondary);
+    }
+
+    .threshold-row input {
+      width: 5rem;
+      background: var(--bs-light);
+      border: 1px solid var(--bs-border-color);
+      border-radius: var(--bs-border-radius);
+      color: var(--bs-body-color);
+      font-size: 0.9rem;
+      padding: 0.25rem 0.5rem;
+      text-align: right;
+    }
+
+    .threshold-row input:disabled { opacity: 0.5; }
+    .threshold-row .spacer { flex: 1; }
+
+    .actions { display: flex; gap: 0.6rem; }
+
+    button {
+      flex: 1;
+      padding: 0.75rem 0.5rem;
+      border: none;
+      border-radius: var(--bs-border-radius);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:active { opacity: 0.8; }
+    button:disabled { opacity: 0.4; cursor: default; }
+
+    #btn-start { background: var(--bs-primary); color: #fff; }
+    #btn-abort { background: var(--bs-danger);  color: #fff; }
+    #btn-reset { background: var(--bs-light); color: var(--bs-secondary);
+                 border: 1px solid var(--bs-border-color); }
+
+    #sensor-alert {
+      background: #f8d7da;
+      border: 1px solid #f5c2c7;
+      color: #842029;
+      border-radius: var(--bs-border-radius);
+      padding: 0.75rem 1rem;
+      width: 100%;
+      max-width: 360px;
+      font-size: 0.85rem;
+    }
+
+    #conn-status { font-size: 0.7rem; color: var(--bs-secondary); }
+    #conn-status.error { color: var(--bs-danger); }
+  </style>
+</head>
+<body>
+  <h1>EWD &mdash; Incidence Angle Gauge</h1>
+
+  <div id="sensor-alert" style="display:none">
+    &#9888; Sensor error: <strong id="sensor-error-msg"></strong>
+  </div>
+
+  <div class="card">
+    <div class="label" id="angle-label">Last Measurement</div>
+    <div class="value blue" id="angle">--</div>
+    <div class="sub" id="angle-sub"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">Reference (Wing)</div>
+    <div class="value slate" id="reference">--</div>
+    <div class="sub" id="reference-sub"></div>
+  </div>
+
+  <div class="card">
+    <div class="label" id="diff-label">Difference (EWD)</div>
+    <div class="value orange" id="difference">--</div>
+  </div>
+
+  <div class="card" id="meas-card">
+    <div class="label" id="meas-label"></div>
+    <div class="value slate" id="meas-sigma">--</div>
+    <div class="sub" id="meas-sub"></div>
+  </div>
+
+  <div class="controls">
+    <div class="threshold-row">
+      <span>Max &sigma;</span>
+      <span class="spacer"></span>
+      <input type="number" id="threshold" value="0.2" min="0.01" max="2" step="0.01">
+      <span>&deg;</span>
+    </div>
+    <div class="actions">
+      <button id="btn-start" onclick="startMeasurement()">Start</button>
+      <button id="btn-abort" onclick="abortMeasurement()">Abort</button>
+      <button id="btn-reset" onclick="doReset()">Reset</button>
+    </div>
+  </div>
+
+  <div id="conn-status"></div>
+
+  <script>
+    const fmt   = v => (v !== null && v !== undefined) ? v.toFixed(2) + '\u00b0' : '--';
+    const fmtSi = v => (v !== null && v !== undefined) ? '\u03c3\u00a0=\u00a0' + v.toFixed(3) + '\u00b0' : '';
+
+    function applyState(d) {
+      const measuring = d.state === 'measuring';
+
+      // Sensor error banner
+      const sensorOk = !d.sensor || d.sensor.ok;
+      const alert    = document.getElementById('sensor-alert');
+      alert.style.display = sensorOk ? 'none' : '';
+      if (!sensorOk) {
+        document.getElementById('sensor-error-msg').textContent = d.sensor.error || 'Unknown error';
+      }
+
+      // Reference card
+      document.getElementById('reference').textContent     = fmt(d.reference);
+      document.getElementById('reference-sub').textContent = fmtSi(d.reference_sigma);
+
+      // Angle + diff cards
+      if (measuring) {
+        document.getElementById('angle-label').textContent = 'Current Angle (live)';
+        document.getElementById('angle').textContent       = fmt(d.mean);
+        document.getElementById('angle-sub').textContent   = d.last_sample !== null ? 'sample\u00a0' + fmt(d.last_sample) : '';
+        document.getElementById('diff-label').textContent  = 'EWD (live)';
+        document.getElementById('difference').textContent  = fmt(d.live_diff);
+      } else {
+        document.getElementById('angle-label').textContent = 'Last Measurement';
+        document.getElementById('angle').textContent       = fmt(d.angle);
+        document.getElementById('angle-sub').textContent   = d.last_sample !== null ? 'sample\u00a0' + fmt(d.last_sample) : '';
+        document.getElementById('diff-label').textContent  = 'Difference (EWD)';
+        document.getElementById('difference').textContent  = fmt(d.difference);
+      }
+
+      // Measuring status card
+      if (measuring) {
+        document.getElementById('meas-label').textContent = 'Measuring, hold still\u2026';
+        document.getElementById('meas-sigma').textContent = fmtSi(d.sigma) || '--';
+        document.getElementById('meas-sigma').className   = 'value slate';
+        document.getElementById('meas-card').classList.add('active');
+        if (d.samples < d.window) {
+          document.getElementById('meas-sub').textContent =
+            d.samples + '\u00a0/\u00a0' + d.window + ' samples';
+        } else {
+          document.getElementById('meas-sub').textContent =
+            d.window + ' samples\u00a0|\u00a0target\u00a0\u2264\u00a0' + d.threshold.toFixed(2) + '\u00b0';
+        }
+      } else if (d.sigma !== null && d.sigma !== undefined) {
+        document.getElementById('meas-label').textContent = 'Stable \u2713';
+        document.getElementById('meas-sigma').textContent = fmtSi(d.sigma);
+        document.getElementById('meas-sigma').className   = 'value green';
+        document.getElementById('meas-card').classList.remove('active');
+        document.getElementById('meas-sub').textContent   =
+          d.samples + '\u00a0/\u00a0' + d.window + ' samples';
+      } else {
+        document.getElementById('meas-label').textContent = '';
+        document.getElementById('meas-sigma').textContent = '--';
+        document.getElementById('meas-sigma').className   = 'value slate';
+        document.getElementById('meas-card').classList.remove('active');
+        document.getElementById('meas-sub').textContent   = '';
+      }
+
+      document.getElementById('btn-start').style.display = measuring ? 'none' : '';
+      document.getElementById('btn-abort').style.display = measuring ? ''     : 'none';
+      document.getElementById('threshold').disabled      = measuring;
+    }
+
+    async function update() {
+      try {
+        const r = await fetch('/api/data');
+        if (!r.ok) throw new Error(r.status);
+        applyState(await r.json());
+        document.getElementById('conn-status').textContent = '';
+        document.getElementById('conn-status').className   = '';
+      } catch {
+        document.getElementById('conn-status').textContent = 'Connection error';
+        document.getElementById('conn-status').className   = 'error';
+      }
+    }
+
+    async function startMeasurement() {
+      const thr = parseFloat(document.getElementById('threshold').value) || 0.1;
+      await fetch('/api/measure/start?threshold=' + thr, { method: 'POST' });
+    }
+
+    async function abortMeasurement() {
+      await fetch('/api/measure/abort', { method: 'POST' });
+    }
+
+    async function doReset() {
+      await fetch('/api/reset', { method: 'POST' });
+    }
+
+    // Initial UI state (before first fetch)
+    document.getElementById('btn-abort').style.display = 'none';
+
+    setInterval(update, 500);
+    update();
+  </script>
+</body>
+</html>

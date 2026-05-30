@@ -1,0 +1,42 @@
+// EWD – Configuration
+// Copy this file to include/config.h and adjust the values to your setup.
+// config.h is listed in .gitignore and will not be committed.
+
+#pragma once
+
+// ---------------------------------------------------------------------------
+// Wi-Fi mode
+// "AP"  – device creates its own hotspot (no router needed)
+// "STA" – device connects to an existing Wi-Fi network
+// ---------------------------------------------------------------------------
+#define WIFI_MODE "AP"
+
+// ---------------------------------------------------------------------------
+// Access Point settings (used when WIFI_MODE is "AP")
+// ---------------------------------------------------------------------------
+#define AP_SSID     "EWD-Gauge"
+#define AP_PASSWORD "12345678"   // min. 8 characters; leave empty "" for open network
+
+// ---------------------------------------------------------------------------
+// Station settings (used when WIFI_MODE is "STA")
+// ---------------------------------------------------------------------------
+#define STA_SSID     "your-network"
+#define STA_PASSWORD "your-password"
+
+// ---------------------------------------------------------------------------
+// SPI pin assignment (LIS2DH12)
+// ---------------------------------------------------------------------------
+#define PIN_SPI_SCK  7   // D8 on XIAO ESP32S3
+#define PIN_SPI_MOSI 9   // D10
+#define PIN_SPI_MISO 8   // D9
+#define PIN_SPI_CS   44  // D7
+
+// ---------------------------------------------------------------------------
+// Web server port (default: 80)
+// ---------------------------------------------------------------------------
+#define HTTP_PORT 80
+
+// ---------------------------------------------------------------------------
+// mDNS hostname – device will be reachable at http://<MDNS_HOSTNAME>.local
+// ---------------------------------------------------------------------------
+#define MDNS_HOSTNAME "ewd"
